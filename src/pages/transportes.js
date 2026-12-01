@@ -202,6 +202,65 @@ export async function renderTransportes(el, { supabase, currentUser, isObserver 
     await load()
   }
 
+  // --- Exportar clientes PDF ---
+  function exportClientesPDF(transporte, clientes) {
+    const fecha = new Date().toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    const filas = clientes.map((c, i) => `
+      <tr>
+        <td style="padding:7px 10px;border-bottom:1px solid #eee;color:#666;font-size:11px;width:30px">${i + 1}</td>
+        <td style="padding:7px 10px;border-bottom:1px solid #eee;font-size:12px">${c.nombre}</td>
+      </tr>`).join('')
+
+    const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @page { size: A4 portrait; margin: 20mm 15mm; }
+    body { font-family: Arial, sans-serif; color: #222; margin: 0; padding: 0; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; border-bottom: 2px solid #d4a830; padding-bottom: 12px; }
+    .title { font-size: 18px; font-weight: 700; color: #111; }
+    .sub { font-size: 12px; color: #666; margin-top: 4px; }
+    .meta { font-size: 11px; color: #999; text-align: right; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #f5f5f5; padding: 8px 10px; text-align: left; font-size: 11px; color: #666; border-bottom: 2px solid #ddd; }
+    tr:last-child td { border-bottom: none; }
+    .footer { margin-top: 24px; font-size: 10px; color: #bbb; text-align: center; border-top: 1px solid #eee; padding-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="title">P&amp;B Logística</div>
+      <div class="sub">Clientes asignados — ${transporte.nombre}</div>
+      ${transporte.direccion ? `<div class="sub" style="color:#999">${transporte.direccion}</div>` : ''}
+    </div>
+    <div class="meta">
+      Generado: ${fecha}<br>
+      ${clientes.length} cliente${clientes.length !== 1 ? 's' : ''}
+    </div>
+  </div>
+  <table>
+    <thead><tr><th>#</th><th>Cliente</th></tr></thead>
+    <tbody>${filas}</tbody>
+  </table>
+  <div class="footer">P&amp;B Logística · ${fecha}</div>
+</body>
+</html>`
+
+    const iframe = document.createElement('iframe')
+    iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:0;height:0;border:none'
+    document.body.appendChild(iframe)
+    iframe.contentDocument.open()
+    iframe.contentDocument.write(html)
+    iframe.contentDocument.close()
+    iframe.contentWindow.focus()
+    setTimeout(() => {
+      iframe.contentWindow.print()
+      setTimeout(() => document.body.removeChild(iframe), 2000)
+    }, 400)
+  }
+
   // --- Modal detalle transporte ---
   const modalDetalle = el.querySelector('#modal-detalle-transp')
   el.querySelector('#close-detalle-transp').onclick = () => modalDetalle.classList.remove('open')
@@ -247,22 +306,33 @@ export async function renderTransportes(el, { supabase, currentUser, isObserver 
       tabClientes.innerHTML = '<div class="empty-state" style="padding:24px 0;text-align:center;color:#444">Sin clientes asignados a este transporte</div>'
     } else {
       tabClientes.innerHTML = `
-        <div style="margin-bottom:10px;font-size:11px;color:#444">${clientes.length} cliente${clientes.length !== 1 ? 's' : ''} asignado${clientes.length !== 1 ? 's' : ''}</div>
-        ${clientes.map(c => `
-          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #111;font-size:13px">
-            <i class="ti ti-building-store" style="color:#333;font-size:14px;flex-shrink:0"></i>
-            <span style="color:#bbb;flex:1">${c.nombre}</span>
-          </div>`).join('')}
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <span style="font-size:11px;color:#444">${clientes.length} cliente${clientes.length !== 1 ? 's' : ''} asignado${clientes.length !== 1 ? 's' : ''}</span>
+          <button id="btn-export-clientes-pdf" style="background:#1a1a1a;border:1px solid #2a2a2a;color:#888;padding:5px 10px;border-radius:2px;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:5px">
+            <i class="ti ti-file-type-pdf" style="font-size:12px;color:#d4a830"></i> Exportar PDF
+          </button>
+        </div>
+        <div id="clientes-list-items">
+          ${clientes.map((c, i) => `
+            <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #111;font-size:13px">
+              <span style="color:#333;font-size:10px;width:20px;text-align:right;flex-shrink:0">${i + 1}</span>
+              <i class="ti ti-building-store" style="color:#333;font-size:14px;flex-shrink:0"></i>
+              <span style="color:#bbb;flex:1">${c.nombre}</span>
+            </div>`).join('')}
+        </div>
       `
+      // Botón exportar PDF
+      el.querySelector('#btn-export-clientes-pdf').onclick = () => exportClientesPDF(t, clientes)
     }
 
     // Cargar historial de movimientos (recorrido_pedidos entregados a este transporte)
+    // Usar ilike para tolerar diferencias de mayúsculas/minúsculas
     const { data: movs } = await supabase
       .from('recorrido_pedidos')
       .select('id, nota_pedido, cliente_nombre, estado, hora_entrega, codigo_interno, recorrido_id, recorridos(fecha)')
-      .eq('transporte_nombre', t.nombre)
+      .ilike('transporte_nombre', t.nombre)
       .order('id', { ascending: false })
-      .limit(60)
+      .limit(100)
 
     if (!movs || movs.length === 0) {
       tabMovimientos.innerHTML = '<div class="empty-state" style="padding:24px 0;text-align:center;color:#444">Sin movimientos registrados para este transporte</div>'
@@ -270,9 +340,9 @@ export async function renderTransportes(el, { supabase, currentUser, isObserver 
       const entregados = movs.filter(m => m.estado === 'entregado')
       const pendientes = movs.filter(m => m.estado !== 'entregado')
       const resumen = `<div style="display:flex;gap:16px;margin-bottom:14px;padding:10px;background:#0d0d0d;border-radius:2px;border:1px solid #1a1a1a">
-        <div style="text-align:center;flex:1"><div style="font-size:20px;color:#d4a830;font-weight:700">${movs.length}</div><div style="font-size:10px;color:#444;margin-top:2px">Total</div></div>
+        <div style="text-align:center;flex:1"><div style="font-size:20px;color:#d4a830;font-weight:700">${movs.length}${movs.length === 100 ? '+' : ''}</div><div style="font-size:10px;color:#444;margin-top:2px">Últimos registros</div></div>
         <div style="text-align:center;flex:1"><div style="font-size:20px;color:#4dd4a8;font-weight:700">${entregados.length}</div><div style="font-size:10px;color:#444;margin-top:2px">Entregados</div></div>
-        <div style="text-align:center;flex:1"><div style="font-size:20px;color:#888;font-weight:700">${pendientes.length}</div><div style="font-size:10px;color:#444;margin-top:2px">En tránsito</div></div>
+        <div style="text-align:center;flex:1"><div style="font-size:20px;color:#888;font-weight:700">${pendientes.length}</div><div style="font-size:10px;color:#444;margin-top:2px">En tránsito / otros</div></div>
       </div>`
       tabMovimientos.innerHTML = resumen + movs.map(m => {
         const fecha = m.recorridos?.fecha ? new Date(m.recorridos.fecha + 'T12:00:00').toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit', year:'2-digit' }) : '—'
