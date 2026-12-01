@@ -18,6 +18,36 @@ export async function renderTransportes(el, { supabase, currentUser, isObserver 
     </div>
     <div id="transp-list"><div class="loading">Cargando...</div></div>
 
+    <!-- Modal detalle transporte -->
+    <div class="modal-overlay" id="modal-detalle-transp">
+      <div class="modal" style="max-width:640px;width:95%">
+        <div class="modal-top-bar"></div>
+        <div class="modal-header">
+          <span class="modal-title" id="detalle-transp-title">Detalle transporte</span>
+          <button class="modal-close" id="close-detalle-transp"><i class="ti ti-x"></i></button>
+        </div>
+        <div class="modal-body" style="padding:0">
+          <div style="display:flex;border-bottom:1px solid #1e1e1e;padding:0 20px">
+            <button class="tab-btn active" id="tab-btn-clientes" style="padding:12px 16px;background:none;border:none;border-bottom:2px solid #d4a830;color:#d4a830;font-size:12px;cursor:pointer;margin-bottom:-1px">
+              <i class="ti ti-users" style="font-size:12px"></i> Clientes
+            </button>
+            <button class="tab-btn" id="tab-btn-movimientos" style="padding:12px 16px;background:none;border:none;border-bottom:2px solid transparent;color:#555;font-size:12px;cursor:pointer;margin-bottom:-1px">
+              <i class="ti ti-history" style="font-size:12px"></i> Historial de movimientos
+            </button>
+          </div>
+          <div id="detalle-tab-clientes" style="padding:16px 20px;max-height:420px;overflow-y:auto">
+            <div class="loading">Cargando...</div>
+          </div>
+          <div id="detalle-tab-movimientos" style="padding:16px 20px;max-height:420px;overflow-y:auto;display:none">
+            <div class="loading">Cargando...</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-cancel" id="close-detalle-transp2">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
     <div class="modal-overlay" id="modal-transp">
       <div class="modal"><div class="modal-top-bar"></div>
         <div class="modal-header">
@@ -90,6 +120,9 @@ export async function renderTransportes(el, { supabase, currentUser, isObserver 
     div.querySelectorAll('[data-edit]').forEach(btn => {
       btn.onclick = () => openEdit(parseInt(btn.dataset.edit))
     })
+    div.querySelectorAll('[data-detalle]').forEach(btn => {
+      btn.onclick = () => openDetalle(parseInt(btn.dataset.detalle))
+    })
   }
 
   function renderCard(t) {
@@ -114,6 +147,7 @@ export async function renderTransportes(el, { supabase, currentUser, isObserver 
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0">
         ${badge}
+        <button class="btn-sm" data-detalle="${t.id}" style="border-color:#2a2a2a;color:#666"><i class="ti ti-chart-bar"></i> Detalle</button>
         ${canEdit ? `<button class="btn-sm primary" data-edit="${t.id}"><i class="ti ti-pencil"></i> Editar</button>` : ''}
       </div>
     </div>`
@@ -166,6 +200,97 @@ export async function renderTransportes(el, { supabase, currentUser, isObserver 
     editingId = null
     modal.classList.remove('open')
     await load()
+  }
+
+  // --- Modal detalle transporte ---
+  const modalDetalle = el.querySelector('#modal-detalle-transp')
+  el.querySelector('#close-detalle-transp').onclick = () => modalDetalle.classList.remove('open')
+  el.querySelector('#close-detalle-transp2').onclick = () => modalDetalle.classList.remove('open')
+  modalDetalle.onclick = (e) => { if (e.target === modalDetalle) modalDetalle.classList.remove('open') }
+
+  const tabBtnClientes = el.querySelector('#tab-btn-clientes')
+  const tabBtnMovimientos = el.querySelector('#tab-btn-movimientos')
+  const tabClientes = el.querySelector('#detalle-tab-clientes')
+  const tabMovimientos = el.querySelector('#detalle-tab-movimientos')
+
+  function switchTab(tab) {
+    if (tab === 'clientes') {
+      tabBtnClientes.style.borderBottomColor = '#d4a830'; tabBtnClientes.style.color = '#d4a830'
+      tabBtnMovimientos.style.borderBottomColor = 'transparent'; tabBtnMovimientos.style.color = '#555'
+      tabClientes.style.display = ''; tabMovimientos.style.display = 'none'
+    } else {
+      tabBtnMovimientos.style.borderBottomColor = '#d4a830'; tabBtnMovimientos.style.color = '#d4a830'
+      tabBtnClientes.style.borderBottomColor = 'transparent'; tabBtnClientes.style.color = '#555'
+      tabMovimientos.style.display = ''; tabClientes.style.display = 'none'
+    }
+  }
+  tabBtnClientes.onclick = () => switchTab('clientes')
+  tabBtnMovimientos.onclick = () => switchTab('movimientos')
+
+  async function openDetalle(id) {
+    const t = allTransportes.find(x => x.id === id)
+    if (!t) return
+    el.querySelector('#detalle-transp-title').textContent = t.nombre
+    switchTab('clientes')
+    tabClientes.innerHTML = '<div class="loading">Cargando...</div>'
+    tabMovimientos.innerHTML = '<div class="loading">Cargando...</div>'
+    modalDetalle.classList.add('open')
+
+    // Cargar clientes asignados a este transporte
+    const { data: clientes } = await supabase
+      .from('clientes')
+      .select('id, nombre, transporte_tipo')
+      .eq('transporte_id', id)
+      .order('nombre')
+
+    if (!clientes || clientes.length === 0) {
+      tabClientes.innerHTML = '<div class="empty-state" style="padding:24px 0;text-align:center;color:#444">Sin clientes asignados a este transporte</div>'
+    } else {
+      tabClientes.innerHTML = `
+        <div style="margin-bottom:10px;font-size:11px;color:#444">${clientes.length} cliente${clientes.length !== 1 ? 's' : ''} asignado${clientes.length !== 1 ? 's' : ''}</div>
+        ${clientes.map(c => `
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #111;font-size:13px">
+            <i class="ti ti-building-store" style="color:#333;font-size:14px;flex-shrink:0"></i>
+            <span style="color:#bbb;flex:1">${c.nombre}</span>
+          </div>`).join('')}
+      `
+    }
+
+    // Cargar historial de movimientos (recorrido_pedidos entregados a este transporte)
+    const { data: movs } = await supabase
+      .from('recorrido_pedidos')
+      .select('id, nota_pedido, cliente_nombre, estado, hora_entrega, codigo_interno, recorrido_id, recorridos(fecha)')
+      .eq('transporte_nombre', t.nombre)
+      .order('id', { ascending: false })
+      .limit(60)
+
+    if (!movs || movs.length === 0) {
+      tabMovimientos.innerHTML = '<div class="empty-state" style="padding:24px 0;text-align:center;color:#444">Sin movimientos registrados para este transporte</div>'
+    } else {
+      const entregados = movs.filter(m => m.estado === 'entregado')
+      const pendientes = movs.filter(m => m.estado !== 'entregado')
+      const resumen = `<div style="display:flex;gap:16px;margin-bottom:14px;padding:10px;background:#0d0d0d;border-radius:2px;border:1px solid #1a1a1a">
+        <div style="text-align:center;flex:1"><div style="font-size:20px;color:#d4a830;font-weight:700">${movs.length}</div><div style="font-size:10px;color:#444;margin-top:2px">Total</div></div>
+        <div style="text-align:center;flex:1"><div style="font-size:20px;color:#4dd4a8;font-weight:700">${entregados.length}</div><div style="font-size:10px;color:#444;margin-top:2px">Entregados</div></div>
+        <div style="text-align:center;flex:1"><div style="font-size:20px;color:#888;font-weight:700">${pendientes.length}</div><div style="font-size:10px;color:#444;margin-top:2px">En tránsito</div></div>
+      </div>`
+      tabMovimientos.innerHTML = resumen + movs.map(m => {
+        const fecha = m.recorridos?.fecha ? new Date(m.recorridos.fecha + 'T12:00:00').toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit', year:'2-digit' }) : '—'
+        const estadoColor = m.estado === 'entregado' ? '#4dd4a8' : m.estado === 'pendiente' ? '#888' : '#d4a830'
+        const estadoLabel = m.estado === 'entregado' ? 'Entregado' : m.estado === 'pendiente' ? 'Pendiente' : m.estado || '—'
+        return `<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #111;font-size:12px">
+          <div style="flex-shrink:0;width:52px;text-align:center">
+            <div style="color:#555;font-size:10px">${fecha}</div>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div style="color:#bbb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.cliente_nombre || '—'}</div>
+            <div style="color:#444;font-size:11px">NP ${m.nota_pedido || '—'}</div>
+          </div>
+          ${m.hora_entrega ? `<div style="color:#555;font-size:11px;flex-shrink:0">${m.hora_entrega.substring(0,5)}</div>` : ''}
+          <div style="flex-shrink:0"><span style="font-size:10px;color:${estadoColor};background:${estadoColor}22;padding:2px 6px;border-radius:2px">${estadoLabel}</span></div>
+        </div>`
+      }).join('')
+    }
   }
 
   el.querySelector('#transp-search').oninput = filter
