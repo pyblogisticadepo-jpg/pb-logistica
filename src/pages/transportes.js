@@ -35,11 +35,29 @@ export async function renderTransportes(el, { supabase, currentUser, isObserver 
               <i class="ti ti-history" style="font-size:12px"></i> Historial de movimientos
             </button>
           </div>
-          <div id="detalle-tab-clientes" style="padding:16px 20px;max-height:420px;overflow-y:auto">
+          <div id="detalle-tab-clientes" style="padding:16px 20px;max-height:440px;overflow-y:auto">
             <div class="loading">Cargando...</div>
           </div>
-          <div id="detalle-tab-movimientos" style="padding:16px 20px;max-height:420px;overflow-y:auto;display:none">
-            <div class="loading">Cargando...</div>
+          <div id="detalle-tab-movimientos" style="display:none">
+            <div style="padding:12px 20px;border-bottom:1px solid #1a1a1a;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <select id="mov-filtro-rapido" style="background:#111;border:1px solid #222;color:#888;padding:5px 8px;border-radius:2px;font-size:11px;cursor:pointer">
+                <option value="30">Último mes</option>
+                <option value="90">Últimos 3 meses</option>
+                <option value="180">Últimos 6 meses</option>
+                <option value="365">Último año</option>
+                <option value="0">Todo</option>
+                <option value="custom">Período personalizado</option>
+              </select>
+              <div id="mov-custom-rango" style="display:none;gap:6px;align-items:center">
+                <input type="date" id="mov-fecha-desde" style="background:#111;border:1px solid #222;color:#888;padding:4px 8px;border-radius:2px;font-size:11px">
+                <span style="color:#444;font-size:11px">a</span>
+                <input type="date" id="mov-fecha-hasta" style="background:#111;border:1px solid #222;color:#888;padding:4px 8px;border-radius:2px;font-size:11px">
+                <button id="mov-btn-aplicar" style="background:#1a1a1a;border:1px solid #d4a830;color:#d4a830;padding:4px 10px;border-radius:2px;font-size:11px;cursor:pointer">Aplicar</button>
+              </div>
+            </div>
+            <div id="detalle-movimientos-contenido" style="padding:12px 20px;max-height:380px;overflow-y:auto">
+              <div class="loading">Cargando...</div>
+            </div>
           </div>
         </div>
         <div class="modal-footer">
@@ -286,13 +304,93 @@ export async function renderTransportes(el, { supabase, currentUser, isObserver 
   tabBtnClientes.onclick = () => switchTab('clientes')
   tabBtnMovimientos.onclick = () => switchTab('movimientos')
 
+  let _detalleTransporte = null
+
+  function renderMovimientos(movs) {
+    const contenido = el.querySelector('#detalle-movimientos-contenido')
+    if (!movs || movs.length === 0) {
+      contenido.innerHTML = '<div style="padding:32px 0;text-align:center;color:#444;font-size:12px">Sin movimientos en el período seleccionado</div>'
+      return
+    }
+    const entregados = movs.filter(m => m.estado === 'entregado')
+    const otros = movs.filter(m => m.estado !== 'entregado')
+    const resumen = `<div style="display:flex;gap:12px;margin-bottom:12px;padding:10px;background:#0d0d0d;border-radius:2px;border:1px solid #1a1a1a">
+      <div style="text-align:center;flex:1"><div style="font-size:18px;color:#d4a830;font-weight:700">${movs.length}</div><div style="font-size:10px;color:#444;margin-top:2px">Total</div></div>
+      <div style="text-align:center;flex:1"><div style="font-size:18px;color:#4dd4a8;font-weight:700">${entregados.length}</div><div style="font-size:10px;color:#444;margin-top:2px">Entregados</div></div>
+      <div style="text-align:center;flex:1"><div style="font-size:18px;color:#888;font-weight:700">${otros.length}</div><div style="font-size:10px;color:#444;margin-top:2px">Otros</div></div>
+    </div>`
+    contenido.innerHTML = resumen + movs.map(m => {
+      const fecha = m.recorridos?.fecha ? new Date(m.recorridos.fecha + 'T12:00:00').toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit', year:'2-digit' }) : '—'
+      const estadoColor = m.estado === 'entregado' ? '#4dd4a8' : m.estado === 'pendiente' ? '#888' : '#d4a830'
+      const estadoLabel = m.estado === 'entregado' ? 'Entregado' : m.estado === 'pendiente' ? 'Pendiente' : m.estado || '—'
+      return `<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #111;font-size:12px">
+        <div style="flex-shrink:0;width:48px;color:#555;font-size:10px">${fecha}</div>
+        <div style="flex:1;min-width:0">
+          <div style="color:#bbb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.cliente_nombre || '—'}</div>
+          <div style="color:#444;font-size:11px">NP ${m.nota_pedido || '—'}</div>
+        </div>
+        ${m.hora_entrega ? `<div style="color:#555;font-size:11px;flex-shrink:0">${m.hora_entrega.substring(0,5)}</div>` : ''}
+        <div style="flex-shrink:0"><span style="font-size:10px;color:${estadoColor};background:${estadoColor}22;padding:2px 6px;border-radius:2px">${estadoLabel}</span></div>
+      </div>`
+    }).join('')
+  }
+
+  async function cargarMovimientos(transporteNombre, fechaDesde, fechaHasta) {
+    const contenido = el.querySelector('#detalle-movimientos-contenido')
+    contenido.innerHTML = '<div class="loading">Cargando...</div>'
+    let query = supabase
+      .from('recorrido_pedidos')
+      .select('id, nota_pedido, cliente_nombre, estado, hora_entrega, codigo_interno, recorrido_id, recorridos!inner(fecha)')
+      .ilike('transporte_nombre', transporteNombre)
+      .order('recorrido_id', { ascending: false })
+      .limit(500)
+    if (fechaDesde) query = query.gte('recorridos.fecha', fechaDesde)
+    if (fechaHasta) query = query.lte('recorridos.fecha', fechaHasta)
+    const { data: movs, error } = await query
+    renderMovimientos(movs)
+  }
+
+  // Filtros de fecha
+  const filtroRapido = el.querySelector('#mov-filtro-rapido')
+  const customRango = el.querySelector('#mov-custom-rango')
+  const fechaDesdeInput = el.querySelector('#mov-fecha-desde')
+  const fechaHastaInput = el.querySelector('#mov-fecha-hasta')
+
+  filtroRapido.onchange = async () => {
+    const val = filtroRapido.value
+    if (val === 'custom') {
+      customRango.style.display = 'flex'
+      return
+    }
+    customRango.style.display = 'none'
+    if (!_detalleTransporte) return
+    const hasta = new Date().toISOString().slice(0, 10)
+    let desde = null
+    if (val !== '0') {
+      const d = new Date(); d.setDate(d.getDate() - parseInt(val))
+      desde = d.toISOString().slice(0, 10)
+    }
+    await cargarMovimientos(_detalleTransporte.nombre, desde, hasta)
+  }
+
+  el.querySelector('#mov-btn-aplicar').onclick = async () => {
+    if (!_detalleTransporte) return
+    const desde = fechaDesdeInput.value || null
+    const hasta = fechaHastaInput.value || null
+    await cargarMovimientos(_detalleTransporte.nombre, desde, hasta)
+  }
+
   async function openDetalle(id) {
     const t = allTransportes.find(x => x.id === id)
     if (!t) return
+    _detalleTransporte = t
     el.querySelector('#detalle-transp-title').textContent = t.nombre
     switchTab('clientes')
     tabClientes.innerHTML = '<div class="loading">Cargando...</div>'
-    tabMovimientos.innerHTML = '<div class="loading">Cargando...</div>'
+    el.querySelector('#detalle-movimientos-contenido').innerHTML = '<div class="loading">Cargando...</div>'
+    // Resetear filtro al abrir
+    filtroRapido.value = '30'
+    customRango.style.display = 'none'
     modalDetalle.classList.add('open')
 
     // Cargar clientes asignados a este transporte
@@ -303,7 +401,7 @@ export async function renderTransportes(el, { supabase, currentUser, isObserver 
       .order('nombre')
 
     if (!clientes || clientes.length === 0) {
-      tabClientes.innerHTML = '<div class="empty-state" style="padding:24px 0;text-align:center;color:#444">Sin clientes asignados a este transporte</div>'
+      tabClientes.innerHTML = '<div style="padding:32px 0;text-align:center;color:#444;font-size:12px">Sin clientes asignados a este transporte</div>'
     } else {
       tabClientes.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
@@ -321,46 +419,13 @@ export async function renderTransportes(el, { supabase, currentUser, isObserver 
             </div>`).join('')}
         </div>
       `
-      // Botón exportar PDF
       el.querySelector('#btn-export-clientes-pdf').onclick = () => exportClientesPDF(t, clientes)
     }
 
-    // Cargar historial de movimientos (recorrido_pedidos entregados a este transporte)
-    // Usar ilike para tolerar diferencias de mayúsculas/minúsculas
-    const { data: movs } = await supabase
-      .from('recorrido_pedidos')
-      .select('id, nota_pedido, cliente_nombre, estado, hora_entrega, codigo_interno, recorrido_id, recorridos(fecha)')
-      .ilike('transporte_nombre', t.nombre)
-      .order('id', { ascending: false })
-      .limit(100)
-
-    if (!movs || movs.length === 0) {
-      tabMovimientos.innerHTML = '<div class="empty-state" style="padding:24px 0;text-align:center;color:#444">Sin movimientos registrados para este transporte</div>'
-    } else {
-      const entregados = movs.filter(m => m.estado === 'entregado')
-      const pendientes = movs.filter(m => m.estado !== 'entregado')
-      const resumen = `<div style="display:flex;gap:16px;margin-bottom:14px;padding:10px;background:#0d0d0d;border-radius:2px;border:1px solid #1a1a1a">
-        <div style="text-align:center;flex:1"><div style="font-size:20px;color:#d4a830;font-weight:700">${movs.length}${movs.length === 100 ? '+' : ''}</div><div style="font-size:10px;color:#444;margin-top:2px">Últimos registros</div></div>
-        <div style="text-align:center;flex:1"><div style="font-size:20px;color:#4dd4a8;font-weight:700">${entregados.length}</div><div style="font-size:10px;color:#444;margin-top:2px">Entregados</div></div>
-        <div style="text-align:center;flex:1"><div style="font-size:20px;color:#888;font-weight:700">${pendientes.length}</div><div style="font-size:10px;color:#444;margin-top:2px">En tránsito / otros</div></div>
-      </div>`
-      tabMovimientos.innerHTML = resumen + movs.map(m => {
-        const fecha = m.recorridos?.fecha ? new Date(m.recorridos.fecha + 'T12:00:00').toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit', year:'2-digit' }) : '—'
-        const estadoColor = m.estado === 'entregado' ? '#4dd4a8' : m.estado === 'pendiente' ? '#888' : '#d4a830'
-        const estadoLabel = m.estado === 'entregado' ? 'Entregado' : m.estado === 'pendiente' ? 'Pendiente' : m.estado || '—'
-        return `<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #111;font-size:12px">
-          <div style="flex-shrink:0;width:52px;text-align:center">
-            <div style="color:#555;font-size:10px">${fecha}</div>
-          </div>
-          <div style="flex:1;min-width:0">
-            <div style="color:#bbb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.cliente_nombre || '—'}</div>
-            <div style="color:#444;font-size:11px">NP ${m.nota_pedido || '—'}</div>
-          </div>
-          ${m.hora_entrega ? `<div style="color:#555;font-size:11px;flex-shrink:0">${m.hora_entrega.substring(0,5)}</div>` : ''}
-          <div style="flex-shrink:0"><span style="font-size:10px;color:${estadoColor};background:${estadoColor}22;padding:2px 6px;border-radius:2px">${estadoLabel}</span></div>
-        </div>`
-      }).join('')
-    }
+    // Cargar movimientos últimos 30 días por defecto
+    const hasta = new Date().toISOString().slice(0, 10)
+    const desde = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)
+    await cargarMovimientos(t.nombre, desde, hasta)
   }
 
   el.querySelector('#transp-search').oninput = filter
