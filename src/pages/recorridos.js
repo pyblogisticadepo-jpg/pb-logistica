@@ -1162,7 +1162,7 @@ export async function renderRecorridos(el, { supabase, currentUser, isObserver }
             ${mapsUrl ? `<a href="${mapsUrl}" target="_blank" style="display:flex;align-items:center;gap:4px;padding:6px 10px;background:#0d1f0d;border:1px solid #1a3a1a;border-radius:2px;color:#52c452;font-size:11px;text-decoration:none;white-space:nowrap"><i class="ti ti-map-2"></i> Maps</a>` : ''}
             ${puedeOperar && r.estado === 'pendiente' ? `<button class="btn-sm orange" data-salida="${r.id}"><i class="ti ti-truck-delivery"></i> Confirmar salida</button>` : ''}
             ${puedeOperar && listoParaRegresar ? `<button class="btn-sm green" data-regreso="${r.id}"><i class="ti ti-home"></i> Confirmar regreso</button>` : ''}
-            ${isJefe ? `<button class="btn-sm" style="border-color:#3a3000;color:#d4a830" data-editar-rec="${r.id}" data-operario="${r.operario}" data-fecha="${r.fecha}" data-vehiculo="${r.vehiculo || ''}" data-km-sal="${r.km_salida || ''}" data-km-reg="${r.km_regreso || ''}" data-hora-sal="${r.hora_salida || ''}"><i class="ti ti-pencil"></i></button>` : ''}
+            ${canEdit ? `<button class="btn-sm" style="border-color:#3a3000;color:#d4a830" data-editar-rec="${r.id}" data-operario="${r.operario}" data-fecha="${r.fecha}" data-vehiculo="${r.vehiculo || ''}" data-km-sal="${r.km_salida || ''}" data-km-reg="${r.km_regreso || ''}" data-hora-sal="${r.hora_salida || ''}"><i class="ti ti-pencil"></i></button>` : ''}
           </div>
         </div>
         ${r.estado === 'pendiente' && puedeOperar ? `
