@@ -259,46 +259,6 @@ export async function renderRecorridos(el, { supabase, currentUser, isObserver }
       </div>
     </div>
 
-    <div class="modal-overlay" id="modal-cerrar-huerfano">
-      <div class="modal"><div class="modal-top-bar" style="background:#e05555"></div>
-        <div class="modal-header">
-          <span class="modal-title" id="cerrar-huerfano-title">Cerrar recorrido</span>
-          <button class="modal-close" id="close-cerrar-huerfano"><i class="ti ti-x"></i></button>
-        </div>
-        <div class="modal-body">
-          <div style="background:#1f0d0d;border:1px solid #3a1a1a;padding:12px 16px;border-radius:2px;font-size:12px;color:#8a3a3a;margin-bottom:20px;">
-            Este recorrido nunca confirmó la salida. Completá los datos para cerrarlo correctamente.
-          </div>
-          <div class="form-row">
-            <label class="form-label">Vehículo <span class="req">*</span></label>
-            <select class="form-select" id="huerfano-vehiculo">
-              <option value="">— seleccionar —</option>
-              <option>Berlingo blanca</option>
-              <option>Kangoo blanca</option>
-              <option>Sprinter verde</option>
-              <option>Saveiro</option>
-              <option value="vehiculo-personal">🚗 Vehículo personal</option>
-            </select>
-          </div>
-          <div class="form-row" id="huerfano-km-sal-wrap">
-            <label class="form-label">Km de salida</label>
-            <input class="form-input" id="huerfano-km-sal" type="number" placeholder="Ej: 45820">
-          </div>
-          <div class="form-row">
-            <label class="form-label">Hora de entrega <span class="req">*</span></label>
-            <input class="form-input" id="huerfano-hora-entrega" type="time">
-          </div>
-          <div class="form-row" id="huerfano-km-reg-wrap">
-            <label class="form-label">Km de regreso</label>
-            <input class="form-input" id="huerfano-km-reg" type="number" placeholder="Ej: 45951">
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn-cancel" id="cancel-cerrar-huerfano">Cancelar</button>
-          <button class="btn-confirm" style="background:#e05555" id="save-cerrar-huerfano"><i class="ti ti-check"></i> Cerrar recorrido</button>
-        </div>
-      </div>
-    </div>
 
     <div class="modal-overlay" id="modal-editar-rec">
       <div class="modal"><div class="modal-top-bar" style="background:#d4a830"></div>
@@ -491,34 +451,6 @@ export async function renderRecorridos(el, { supabase, currentUser, isObserver }
   el.querySelector('#close-hist-detalle').onclick = () => modalHistDetalle.classList.remove('open')
   el.querySelector('#cancel-hist-detalle').onclick = () => modalHistDetalle.classList.remove('open')
   modalHistDetalle.onclick = (e) => { if (e.target === modalHistDetalle) modalHistDetalle.classList.remove('open') }
-
-  // Modal cerrar huérfano
-  const modalCerrarHuerfano = el.querySelector('#modal-cerrar-huerfano')
-  let huerfanoActivoId = null
-  el.querySelector('#close-cerrar-huerfano').onclick = () => modalCerrarHuerfano.classList.remove('open')
-  el.querySelector('#cancel-cerrar-huerfano').onclick = () => modalCerrarHuerfano.classList.remove('open')
-  modalCerrarHuerfano.onclick = (e) => { if (e.target === modalCerrarHuerfano) modalCerrarHuerfano.classList.remove('open') }
-  el.querySelector('#huerfano-vehiculo').onchange = () => {
-    const esPersonal = el.querySelector('#huerfano-vehiculo').value === 'vehiculo-personal'
-    el.querySelector('#huerfano-km-sal-wrap').style.display = esPersonal ? 'none' : 'block'
-    el.querySelector('#huerfano-km-reg-wrap').style.display = esPersonal ? 'none' : 'block'
-  }
-  el.querySelector('#save-cerrar-huerfano').onclick = async () => {
-    const vehiculo = el.querySelector('#huerfano-vehiculo').value
-    if (!vehiculo) { alert('Seleccioná un vehículo'); return }
-    const horaEntrega = el.querySelector('#huerfano-hora-entrega').value
-    if (!horaEntrega) { alert('Ingresá la hora de entrega'); return }
-    const esPersonal = vehiculo === 'vehiculo-personal'
-    const kmSal = esPersonal ? null : parseInt(el.querySelector('#huerfano-km-sal').value) || null
-    const kmReg = esPersonal ? null : parseInt(el.querySelector('#huerfano-km-reg').value) || null
-    const vehiculoLabel = esPersonal ? 'Vehículo personal' : vehiculo
-    await supabase.from('recorrido_pedidos').update({ estado: 'entregado', hora_entrega: horaEntrega }).eq('recorrido_id', huerfanoActivoId)
-    await supabase.from('recorridos').update({
-      estado: 'completado', vehiculo: vehiculoLabel, km_salida: kmSal, km_regreso: kmReg, hora_salida: horaEntrega
-    }).eq('id', huerfanoActivoId)
-    modalCerrarHuerfano.classList.remove('open')
-    await load()
-  }
 
   // Modal editar recorrido
   const modalEditarRec = el.querySelector('#modal-editar-rec')
@@ -1050,19 +982,7 @@ export async function renderRecorridos(el, { supabase, currentUser, isObserver }
       await abrirFotosRemito(parseInt(btnFoto.dataset.fotosPedido))
       return
     }
-    const btnCerrarHuerfano = e.target.closest('button[data-cerrar-huerfano]')
-    if (btnCerrarHuerfano) {
-      huerfanoActivoId = parseInt(btnCerrarHuerfano.dataset.cerrarHuerfano)
-      el.querySelector('#cerrar-huerfano-title').textContent = 'Cerrar — ' + btnCerrarHuerfano.dataset.codigo
-      el.querySelector('#huerfano-vehiculo').value = ''
-      el.querySelector('#huerfano-hora-entrega').value = ''
-      el.querySelector('#huerfano-km-sal').value = ''
-      el.querySelector('#huerfano-km-reg').value = ''
-      el.querySelector('#huerfano-km-sal-wrap').style.display = 'block'
-      el.querySelector('#huerfano-km-reg-wrap').style.display = 'block'
-      modalCerrarHuerfano.classList.add('open')
-      return
-    }
+
     const btnEditarRec = e.target.closest('button[data-editar-rec]')
     if (btnEditarRec) {
       editarRecId = parseInt(btnEditarRec.dataset.editarRec)
@@ -1301,7 +1221,7 @@ export async function renderRecorridos(el, { supabase, currentUser, isObserver }
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
               <div>
                 <div style="font-family:'DM Mono',monospace;font-size:14px;font-weight:600;color:#e05555;margin-bottom:4px">${r.codigo}</div>
-                <div style="font-size:12px;color:#555">Fecha: <span style="color:#888">${r.fecha}</span> · <span class="badge badge-pendiente">Pendiente</span> · Operario: <strong style="color:#888">${r.operario}</strong> · ${ent}/${tot} entregas${rechazados > 0 ? ` · <span style="color:#e05555">${rechazados} rechazado${rechazados > 1 ? 's' : ''}</span>` : ''}${r.vehiculo ? ' · ' + r.vehiculo : ''}</div>
+                <div style="font-size:12px;color:#555">Fecha: <span style="color:#888">${r.fecha}</span> · ${r.estado === 'en-ruta' ? '<span class="badge badge-ok" style="font-size:9px">En ruta</span>' : '<span class="badge badge-pendiente">Pendiente</span>'} · Operario: <strong style="color:#888">${r.operario}</strong> · ${ent}/${tot} entregas${rechazados > 0 ? ` · <span style="color:#e05555">${rechazados} rechazado${rechazados > 1 ? 's' : ''}</span>` : ''}${r.vehiculo ? ' · ' + r.vehiculo : ''}</div>
                 <div style="font-size:11px;color:#444;margin-top:3px">Km salida: <span style="font-family:'DM Mono',monospace">${r.km_salida || '—'}</span> · Km regreso: <span style="font-family:'DM Mono',monospace">${r.km_regreso || '—'}</span>${r.hora_salida ? ' · Salida: ' + r.hora_salida : ''}</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap">
