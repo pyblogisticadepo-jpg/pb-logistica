@@ -357,6 +357,129 @@ export async function renderRecorridos(el, { supabase, currentUser, isObserver }
           <button class="btn-cancel" id="cancel-hist-detalle">Cerrar</button>
         </div>
       </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-cerrar-vencido">
+      <div class="modal" style="max-width:600px"><div class="modal-top-bar" style="background:#e05555"></div>
+        <div class="modal-header">
+          <span class="modal-title" id="cerrar-vencido-title">Cerrar recorrido vencido</span>
+          <button class="modal-close" id="close-cerrar-vencido"><i class="ti ti-x"></i></button>
+        </div>
+        <div class="modal-body">
+          <div style="background:#1f0d0d;border:1px solid #3a1a1a;padding:12px 16px;border-radius:2px;font-size:12px;color:#8a3a3a;margin-bottom:20px;">
+            Recorrido de un día anterior. Completá los datos y marcá el estado de cada pedido.
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:4px">
+            <div class="form-row" style="margin-bottom:0">
+              <label class="form-label">Vehículo <span class="req">*</span></label>
+              <select class="form-select" id="cv-vehiculo">
+                <option value="">— seleccionar —</option>
+                <option>Berlingo blanca</option>
+                <option>Kangoo blanca</option>
+                <option>Sprinter verde</option>
+                <option>Saveiro</option>
+                <option value="vehiculo-personal">🚗 Vehículo personal</option>
+              </select>
+            </div>
+            <div class="form-row" style="margin-bottom:0">
+              <label class="form-label">Operario <span class="req">*</span></label>
+              <select class="form-select" id="cv-operario"></select>
+            </div>
+            <div class="form-row" id="cv-km-sal-wrap" style="margin-bottom:0">
+              <label class="form-label">Km salida</label>
+              <input class="form-input" id="cv-km-sal" type="number" placeholder="Ej: 45820">
+            </div>
+            <div class="form-row" id="cv-km-reg-wrap" style="margin-bottom:0">
+              <label class="form-label">Km regreso</label>
+              <input class="form-input" id="cv-km-reg" type="number" placeholder="Ej: 45951">
+            </div>
+            <div class="form-row" style="margin-bottom:0">
+              <label class="form-label">Hora salida</label>
+              <input class="form-input" id="cv-hora-sal" type="time">
+            </div>
+            <div class="form-row" style="margin-bottom:0">
+              <label class="form-label">Hora regreso</label>
+              <input class="form-input" id="cv-hora-reg" type="time">
+            </div>
+          </div>
+          <div style="font-size:10px;letter-spacing:2px;color:#555;text-transform:uppercase;margin:16px 0 10px;padding-top:12px;border-top:1px solid #1e1e1e">Estado de pedidos</div>
+          <div id="cv-pedidos-list" style="display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto;"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-cancel" id="cancel-cerrar-vencido">Cancelar</button>
+          <button class="btn-confirm" style="background:#e05555" id="save-cerrar-vencido"><i class="ti ti-check"></i> Cerrar recorrido</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-editar-vencido">
+      <div class="modal" style="max-width:640px"><div class="modal-top-bar" style="background:#d4a830"></div>
+        <div class="modal-header">
+          <span class="modal-title" id="editar-vencido-title">Editar recorrido vencido</span>
+          <button class="modal-close" id="close-editar-vencido"><i class="ti ti-x"></i></button>
+        </div>
+        <div class="modal-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:4px">
+            <div class="form-row" style="margin-bottom:0">
+              <label class="form-label">Operario <span class="req">*</span></label>
+              <select class="form-select" id="ev-operario"></select>
+            </div>
+            <div class="form-row" style="margin-bottom:0">
+              <label class="form-label">Fecha <span class="req">*</span></label>
+              <input class="form-input" id="ev-fecha" type="date">
+            </div>
+            <div class="form-row" style="margin-bottom:0">
+              <label class="form-label">Vehículo</label>
+              <select class="form-select" id="ev-vehiculo">
+                <option value="">— sin cambiar —</option>
+                <option>Berlingo blanca</option>
+                <option>Kangoo blanca</option>
+                <option>Sprinter verde</option>
+                <option>Saveiro</option>
+                <option value="Vehículo personal">🚗 Vehículo personal</option>
+              </select>
+            </div>
+            <div class="form-row" style="margin-bottom:0">
+              <label class="form-label">Estado</label>
+              <select class="form-select" id="ev-estado">
+                <option value="pendiente">Pendiente</option>
+                <option value="en-ruta">En ruta</option>
+                <option value="completado">Completado</option>
+              </select>
+            </div>
+            <div class="form-row" id="ev-km-sal-wrap" style="margin-bottom:0">
+              <label class="form-label">Km salida</label>
+              <input class="form-input" id="ev-km-sal" type="number" placeholder="Ej: 45820">
+            </div>
+            <div class="form-row" id="ev-km-reg-wrap" style="margin-bottom:0">
+              <label class="form-label">Km regreso</label>
+              <input class="form-input" id="ev-km-reg" type="number" placeholder="Ej: 45951">
+            </div>
+            <div class="form-row" style="margin-bottom:0">
+              <label class="form-label">Hora salida</label>
+              <input class="form-input" id="ev-hora-sal" type="time">
+            </div>
+            <div class="form-row" style="margin-bottom:0">
+              <label class="form-label">Hora regreso</label>
+              <input class="form-input" id="ev-hora-reg" type="time">
+            </div>
+          </div>
+          <div style="font-size:10px;letter-spacing:2px;color:#555;text-transform:uppercase;margin:16px 0 10px;padding-top:12px;border-top:1px solid #1e1e1e;display:flex;align-items:center;justify-content:space-between">
+            <span>Pedidos del recorrido</span>
+            <button class="btn-sm primary" id="ev-agregar-pedido-btn" style="font-size:10px"><i class="ti ti-plus"></i> Agregar pedido</button>
+          </div>
+          <div id="ev-pedidos-list" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;margin-bottom:12px;"></div>
+          <div id="ev-agregar-pedido-panel" style="display:none;background:#0d0d1a;border:1px solid #2a2a4a;border-radius:2px;padding:12px;">
+            <div style="font-size:11px;color:#a78bfa;margin-bottom:8px"><i class="ti ti-search"></i> Buscar pedido habilitado</div>
+            <input class="form-input" id="ev-buscar-pedido" type="text" placeholder="Código interno o nombre cliente..." style="margin-bottom:8px">
+            <div id="ev-resultados-pedido" style="max-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-cancel" id="cancel-editar-vencido">Cancelar</button>
+          <button class="btn-confirm" id="save-editar-vencido"><i class="ti ti-check"></i> Guardar cambios</button>
+        </div>
+      </div>
     </div>`
 
   function hayModalAbierto() {
@@ -425,6 +548,193 @@ export async function renderRecorridos(el, { supabase, currentUser, isObserver }
     const { error } = await supabase.from('recorridos').update(update).eq('id', editarRecId)
     if (error) { alert('Error: ' + error.message); return }
     modalEditarRec.classList.remove('open')
+    await load()
+  }
+
+  // Modal cerrar vencido
+  const modalCerrarVencido = el.querySelector('#modal-cerrar-vencido')
+  let cerrarVencidoId = null
+  let cerrarVencidoPedidos = []
+  el.querySelector('#close-cerrar-vencido').onclick = () => modalCerrarVencido.classList.remove('open')
+  el.querySelector('#cancel-cerrar-vencido').onclick = () => modalCerrarVencido.classList.remove('open')
+  modalCerrarVencido.onclick = (e) => { if (e.target === modalCerrarVencido) modalCerrarVencido.classList.remove('open') }
+  el.querySelector('#cv-vehiculo').onchange = () => {
+    const esPersonal = el.querySelector('#cv-vehiculo').value === 'vehiculo-personal'
+    el.querySelector('#cv-km-sal-wrap').style.display = esPersonal ? 'none' : 'block'
+    el.querySelector('#cv-km-reg-wrap').style.display = esPersonal ? 'none' : 'block'
+  }
+
+  function renderCvPedidos() {
+    const list = el.querySelector('#cv-pedidos-list')
+    list.innerHTML = cerrarVencidoPedidos.map((p, i) => {
+      const est = p._estado || p.estado || 'pendiente'
+      const entregado = est === 'entregado'
+      return `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:${entregado ? '#0d1a0d' : '#1a0d0d'};border:1px solid ${entregado ? '#1a3a1a' : '#3a1a1a'};border-radius:2px;">
+        <div style="flex:1">
+          <div style="font-size:13px;color:#ccc;font-weight:500">${p.cliente_nombre}</div>
+          <div style="font-size:11px;color:#555;margin-top:1px">${p.codigo_interno ? `<span style="font-family:'DM Mono',monospace;color:#5aadee">${p.codigo_interno}</span> · ` : ''}${p.nota_pedido}</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn-sm green cv-mark-ent" data-idx="${i}" style="${entregado ? 'opacity:1;border-color:#1a5a1a' : 'opacity:0.4'}"><i class="ti ti-check"></i> Entregado</button>
+          <button class="btn-sm cv-mark-noent" data-idx="${i}" style="border-color:#3a1a1a;color:#e05555;${!entregado ? 'opacity:1' : 'opacity:0.4'}"><i class="ti ti-x"></i> No entregado</button>
+        </div>
+      </div>`
+    }).join('')
+    list.querySelectorAll('.cv-mark-ent').forEach(btn => {
+      btn.onclick = () => { cerrarVencidoPedidos[parseInt(btn.dataset.idx)]._estado = 'entregado'; renderCvPedidos() }
+    })
+    list.querySelectorAll('.cv-mark-noent').forEach(btn => {
+      btn.onclick = () => { cerrarVencidoPedidos[parseInt(btn.dataset.idx)]._estado = 'no-entregado'; renderCvPedidos() }
+    })
+  }
+
+  el.querySelector('#save-cerrar-vencido').onclick = async () => {
+    const vehiculo = el.querySelector('#cv-vehiculo').value
+    if (!vehiculo) { alert('Seleccioná un vehículo'); return }
+    const operario = el.querySelector('#cv-operario').value
+    if (!operario) { alert('Seleccioná un operario'); return }
+    const esPersonal = vehiculo === 'vehiculo-personal'
+    const vehiculoLabel = esPersonal ? 'Vehículo personal' : vehiculo
+    const kmSal = esPersonal ? null : (parseInt(el.querySelector('#cv-km-sal').value) || null)
+    const kmReg = esPersonal ? null : (parseInt(el.querySelector('#cv-km-reg').value) || null)
+    const horaSal = el.querySelector('#cv-hora-sal').value || null
+    const horaReg = el.querySelector('#cv-hora-reg').value || null
+
+    // Actualizar cada pedido individualmente
+    for (const p of cerrarVencidoPedidos) {
+      const est = p._estado || p.estado || 'pendiente'
+      if (est === 'entregado') {
+        const hora = horaReg || horaSal || new Date().toTimeString().slice(0,5)
+        await supabase.from('recorrido_pedidos').update({ estado: 'entregado', hora_entrega: hora }).eq('id', p.id)
+        // Actualizar pedido_tracking
+        try {
+          if (p.codigo_interno) {
+            await supabase.from('pedido_tracking').update({ estado: 'entregado_transporte', hora_entrega: hora }).eq('codigo_interno', p.codigo_interno)
+          }
+        } catch (_) {}
+      } else {
+        // No entregado: revertir a habilitado en picking
+        await supabase.from('recorrido_pedidos').update({ estado: 'pendiente', observaciones: null, hora_entrega: null }).eq('id', p.id)
+        if (p.codigo_interno) {
+          await supabase.from('picking').update({ estado: 'habilitado' }).eq('codigo_interno', p.codigo_interno)
+          try { await supabase.from('pedido_tracking').update({ estado: 'habilitado' }).eq('codigo_interno', p.codigo_interno) } catch (_) {}
+        }
+      }
+    }
+    await supabase.from('recorridos').update({
+      estado: 'completado', operario, vehiculo: vehiculoLabel,
+      km_salida: kmSal, km_regreso: kmReg, hora_salida: horaSal, hora_regreso: horaReg
+    }).eq('id', cerrarVencidoId)
+    modalCerrarVencido.classList.remove('open')
+    await load()
+  }
+
+  // Modal editar vencido
+  const modalEditarVencido = el.querySelector('#modal-editar-vencido')
+  let editarVencidoId = null
+  let editarVencidoPedidos = []
+  el.querySelector('#close-editar-vencido').onclick = () => modalEditarVencido.classList.remove('open')
+  el.querySelector('#cancel-editar-vencido').onclick = () => modalEditarVencido.classList.remove('open')
+  modalEditarVencido.onclick = (e) => { if (e.target === modalEditarVencido) modalEditarVencido.classList.remove('open') }
+  el.querySelector('#ev-vehiculo').onchange = () => {
+    const esPersonal = el.querySelector('#ev-vehiculo').value === 'Vehículo personal'
+    el.querySelector('#ev-km-sal-wrap').style.display = esPersonal ? 'none' : 'block'
+    el.querySelector('#ev-km-reg-wrap').style.display = esPersonal ? 'none' : 'block'
+  }
+
+  function renderEvPedidos() {
+    const list = el.querySelector('#ev-pedidos-list')
+    list.innerHTML = editarVencidoPedidos.map((p, i) => {
+      const est = p.estado || 'pendiente'
+      const estadoLabel = est === 'entregado' ? '<span style="color:#52c452;font-size:10px">✓ entregado</span>' : est === 'pendiente' ? '<span style="color:#888;font-size:10px">pendiente</span>' : `<span style="color:#e05555;font-size:10px">${est}</span>`
+      return `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:#111;border:1px solid #1e1e1e;border-radius:2px;">
+        <div style="flex:1">
+          <div style="font-size:13px;color:#ccc;font-weight:500">${p.cliente_nombre} ${estadoLabel}</div>
+          <div style="font-size:11px;color:#555;margin-top:1px">${p.codigo_interno ? `<span style="font-family:'DM Mono',monospace;color:#5aadee">${p.codigo_interno}</span> · ` : ''}${p.nota_pedido}</div>
+        </div>
+        ${est !== 'entregado' ? `<button class="btn-sm ev-quitar-pedido" data-idx="${i}" style="border-color:#3a1a1a;color:#e05555;font-size:10px"><i class="ti ti-trash"></i> Quitar</button>` : ''}
+      </div>`
+    }).join('')
+    list.querySelectorAll('.ev-quitar-pedido').forEach(btn => {
+      btn.onclick = async () => {
+        const idx = parseInt(btn.dataset.idx)
+        const p = editarVencidoPedidos[idx]
+        if (!confirm(`¿Quitar a ${p.cliente_nombre} del recorrido? Volverá a "habilitado" en picking.`)) return
+        // Revertir a habilitado
+        await supabase.from('recorrido_pedidos').delete().eq('id', p.id)
+        if (p.codigo_interno) {
+          await supabase.from('picking').update({ estado: 'habilitado' }).eq('codigo_interno', p.codigo_interno)
+          try { await supabase.from('pedido_tracking').update({ estado: 'habilitado' }).eq('codigo_interno', p.codigo_interno) } catch (_) {}
+        }
+        editarVencidoPedidos.splice(idx, 1)
+        renderEvPedidos()
+      }
+    })
+  }
+
+  el.querySelector('#ev-agregar-pedido-btn').onclick = () => {
+    const panel = el.querySelector('#ev-agregar-pedido-panel')
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none'
+    if (panel.style.display === 'block') el.querySelector('#ev-buscar-pedido').focus()
+  }
+
+  el.querySelector('#ev-buscar-pedido').oninput = async () => {
+    const q = el.querySelector('#ev-buscar-pedido').value.trim()
+    const res = el.querySelector('#ev-resultados-pedido')
+    if (q.length < 2) { res.innerHTML = ''; return }
+    const { data } = await supabase.from('picking').select('id, nota_pedido, codigo_interno, cliente_nombre').eq('estado', 'habilitado')
+      .or(`codigo_interno.ilike.%${q}%,cliente_nombre.ilike.%${q}%`).limit(20)
+    res.innerHTML = (data || []).map(p => {
+      const label = p.codigo_interno ? `${p.codigo_interno} — ${p.nota_pedido}` : p.nota_pedido
+      return `<div data-pk-id="${p.id}" data-pk-nota="${p.nota_pedido}" data-pk-codigo="${p.codigo_interno || ''}" data-pk-cliente="${p.cliente_nombre}" style="padding:8px 12px;background:#111;border:1px solid #1e1e1e;border-radius:2px;cursor:pointer;font-size:12px;color:#ccc">
+        <div>${label}</div><div style="font-size:11px;color:#555">${p.cliente_nombre}</div>
+      </div>`
+    }).join('')
+    res.querySelectorAll('[data-pk-id]').forEach(item => {
+      item.onclick = async () => {
+        // Agregar pedido al recorrido
+        const orden = editarVencidoPedidos.length + 1
+        const { data: ins } = await supabase.from('recorrido_pedidos').insert({
+          recorrido_id: editarVencidoId,
+          nota_pedido: item.dataset.pkNota,
+          codigo_interno: item.dataset.pkCodigo || null,
+          cliente_nombre: item.dataset.pkCliente,
+          estado: 'pendiente',
+          orden
+        }).select().single()
+        if (ins) {
+          // Marcar picking como en-reparto
+          if (item.dataset.pkCodigo) await supabase.from('picking').update({ estado: 'en-reparto' }).eq('codigo_interno', item.dataset.pkCodigo)
+          editarVencidoPedidos.push(ins)
+          renderEvPedidos()
+        }
+        el.querySelector('#ev-agregar-pedido-panel').style.display = 'none'
+        el.querySelector('#ev-buscar-pedido').value = ''
+        el.querySelector('#ev-resultados-pedido').innerHTML = ''
+      }
+    })
+  }
+
+  el.querySelector('#save-editar-vencido').onclick = async () => {
+    const operario = el.querySelector('#ev-operario').value
+    const fecha = el.querySelector('#ev-fecha').value
+    if (!operario || !fecha) { alert('Completá operario y fecha'); return }
+    const vehiculo = el.querySelector('#ev-vehiculo').value
+    const esPersonal = vehiculo === 'Vehículo personal'
+    const kmSal = esPersonal ? null : (parseInt(el.querySelector('#ev-km-sal').value) || null)
+    const kmReg = esPersonal ? null : (parseInt(el.querySelector('#ev-km-reg').value) || null)
+    const horaSal = el.querySelector('#ev-hora-sal').value || null
+    const horaReg = el.querySelector('#ev-hora-reg').value || null
+    const estado = el.querySelector('#ev-estado').value
+    const update = { operario, fecha, estado }
+    if (vehiculo) update.vehiculo = vehiculo
+    if (kmSal !== null) update.km_salida = kmSal
+    if (kmReg !== null) update.km_regreso = kmReg
+    if (horaSal) update.hora_salida = horaSal
+    if (horaReg) update.hora_regreso = horaReg
+    const { error } = await supabase.from('recorridos').update(update).eq('id', editarVencidoId)
+    if (error) { alert('Error: ' + error.message); return }
+    modalEditarVencido.classList.remove('open')
     await load()
   }
 
@@ -769,6 +1079,53 @@ export async function renderRecorridos(el, { supabase, currentUser, isObserver }
       modalEditarRec.classList.add('open')
       return
     }
+    const btnCerrarVencido = e.target.closest('button[data-cerrar-vencido]')
+    if (btnCerrarVencido) {
+      cerrarVencidoId = parseInt(btnCerrarVencido.dataset.cerrarVencido)
+      el.querySelector('#cerrar-vencido-title').textContent = 'Cerrar — ' + btnCerrarVencido.dataset.codigo
+      // Cargar pedidos del recorrido
+      const { data: pedidos } = await supabase.from('recorrido_pedidos').select('*').eq('recorrido_id', cerrarVencidoId).order('orden')
+      cerrarVencidoPedidos = (pedidos || []).map(p => ({ ...p, _estado: p.estado }))
+      // Cargar operarios
+      const { data: profilesCv } = await supabase.from('profiles').select('nombre').eq('activo', true).in('rol', ['jefe','logistica','operario'])
+      const curOp = btnCerrarVencido.dataset.operario || ''
+      el.querySelector('#cv-operario').innerHTML = '<option value="">— seleccionar —</option>' + (profilesCv || []).map(p => `<option value="${p.nombre}" ${p.nombre === curOp ? 'selected' : ''}>${p.nombre}</option>`).join('')
+      el.querySelector('#cv-vehiculo').value = btnCerrarVencido.dataset.vehiculo || ''
+      el.querySelector('#cv-km-sal').value = btnCerrarVencido.dataset.kmSal || ''
+      el.querySelector('#cv-km-reg').value = btnCerrarVencido.dataset.kmReg || ''
+      el.querySelector('#cv-hora-sal').value = btnCerrarVencido.dataset.horaSal || ''
+      el.querySelector('#cv-hora-reg').value = btnCerrarVencido.dataset.horaReg || ''
+      const esPersonalCv = (btnCerrarVencido.dataset.vehiculo || '') === 'Vehículo personal'
+      el.querySelector('#cv-km-sal-wrap').style.display = esPersonalCv ? 'none' : 'block'
+      el.querySelector('#cv-km-reg-wrap').style.display = esPersonalCv ? 'none' : 'block'
+      renderCvPedidos()
+      modalCerrarVencido.classList.add('open')
+      return
+    }
+    const btnEditarVencido = e.target.closest('button[data-editar-vencido]')
+    if (btnEditarVencido) {
+      editarVencidoId = parseInt(btnEditarVencido.dataset.editarVencido)
+      el.querySelector('#editar-vencido-title').textContent = 'Editar — ' + btnEditarVencido.dataset.codigo
+      const { data: pedidosEv } = await supabase.from('recorrido_pedidos').select('*').eq('recorrido_id', editarVencidoId).order('orden')
+      editarVencidoPedidos = pedidosEv || []
+      const { data: profilesEv } = await supabase.from('profiles').select('nombre').eq('activo', true).in('rol', ['jefe','logistica','operario'])
+      const curOpEv = btnEditarVencido.dataset.operario || ''
+      el.querySelector('#ev-operario').innerHTML = '<option value="">— seleccionar —</option>' + (profilesEv || []).map(p => `<option value="${p.nombre}" ${p.nombre === curOpEv ? 'selected' : ''}>${p.nombre}</option>`).join('')
+      el.querySelector('#ev-fecha').value = btnEditarVencido.dataset.fecha || ''
+      el.querySelector('#ev-vehiculo').value = btnEditarVencido.dataset.vehiculo || ''
+      el.querySelector('#ev-estado').value = btnEditarVencido.dataset.estado || 'pendiente'
+      el.querySelector('#ev-km-sal').value = btnEditarVencido.dataset.kmSal || ''
+      el.querySelector('#ev-km-reg').value = btnEditarVencido.dataset.kmReg || ''
+      el.querySelector('#ev-hora-sal').value = btnEditarVencido.dataset.horaSal || ''
+      el.querySelector('#ev-hora-reg').value = btnEditarVencido.dataset.horaReg || ''
+      const esPersonalEv = (btnEditarVencido.dataset.vehiculo || '') === 'Vehículo personal'
+      el.querySelector('#ev-km-sal-wrap').style.display = esPersonalEv ? 'none' : 'block'
+      el.querySelector('#ev-km-reg-wrap').style.display = esPersonalEv ? 'none' : 'block'
+      el.querySelector('#ev-agregar-pedido-panel').style.display = 'none'
+      renderEvPedidos()
+      modalEditarVencido.classList.add('open')
+      return
+    }
     const btn = e.target.closest('button[data-salida], button[data-regreso], button[data-entregar], button[data-no-entregar]')
     if (!btn) return
     if (btn.dataset.salida) {
@@ -849,7 +1206,7 @@ export async function renderRecorridos(el, { supabase, currentUser, isObserver }
     const { data } = await query
     currentRecorridos = data || []
 
-    let queryHuerfanos = supabase.from('recorridos').select(`*, recorrido_pedidos(*)`).eq('estado', 'pendiente').lt('fecha', today).order('fecha', { ascending: false })
+    let queryHuerfanos = supabase.from('recorridos').select(`*, recorrido_pedidos(*)`).in('estado', ['pendiente','en-ruta']).lt('fecha', today).order('fecha', { ascending: false })
     if (isOperario) queryHuerfanos = queryHuerfanos.eq('operario', currentUser.nombre)
     const { data: dataHuerfanos } = await queryHuerfanos
     const huerfanos = (dataHuerfanos || []).filter(h => !currentRecorridos.find(r => r.id === h.id))
@@ -933,27 +1290,51 @@ export async function renderRecorridos(el, { supabase, currentUser, isObserver }
     if (huerfanos.length > 0) {
       list.innerHTML += `<div style="margin-top:24px">
         <div style="font-size:10px;letter-spacing:3px;color:#e05555;text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #2a1a1a;display:flex;align-items:center;gap:8px;">
-          <i class="ti ti-alert-triangle" style="font-size:13px"></i> Recorridos sin cerrar de días anteriores
+          <i class="ti ti-alert-triangle" style="font-size:13px"></i> Recorridos vencidos (días anteriores)
         </div>
         ${huerfanos.map(r => {
+          const ent = r.recorrido_pedidos.filter(p => p.estado === 'entregado').length
           const tot = r.recorrido_pedidos.length
+          const rechazados = r.recorrido_pedidos.filter(p => p.estado === 'pendiente' && p.observaciones).length
           const puedeOperar = !isObserver && (canEdit || (isOperario && r.operario === currentUser.nombre))
-          return `<div style="background:#1a0d0d;border:1px solid #3a1a1a;padding:14px 18px;margin-bottom:10px;border-radius:2px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          return `<div style="background:#1a0d0d;border:1px solid #3a1a1a;padding:16px 18px;margin-bottom:16px;border-radius:2px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
               <div>
-                <div style="font-family:'DM Mono',monospace;font-size:13px;font-weight:600;color:#e05555;margin-bottom:4px">${r.codigo}</div>
-                <div style="font-size:12px;color:#555">Fecha: <span style="color:#888">${r.fecha}</span> · Operario: <strong style="color:#888">${r.operario}</strong> · ${tot} pedido${tot !== 1 ? 's' : ''} · <span class="badge badge-pendiente">Pendiente</span></div>
+                <div style="font-family:'DM Mono',monospace;font-size:14px;font-weight:600;color:#e05555;margin-bottom:4px">${r.codigo}</div>
+                <div style="font-size:12px;color:#555">Fecha: <span style="color:#888">${r.fecha}</span> · <span class="badge badge-pendiente">Pendiente</span> · Operario: <strong style="color:#888">${r.operario}</strong> · ${ent}/${tot} entregas${rechazados > 0 ? ` · <span style="color:#e05555">${rechazados} rechazado${rechazados > 1 ? 's' : ''}</span>` : ''}${r.vehiculo ? ' · ' + r.vehiculo : ''}</div>
+                <div style="font-size:11px;color:#444;margin-top:3px">Km salida: <span style="font-family:'DM Mono',monospace">${r.km_salida || '—'}</span> · Km regreso: <span style="font-family:'DM Mono',monospace">${r.km_regreso || '—'}</span>${r.hora_salida ? ' · Salida: ' + r.hora_salida : ''}</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap">
-                ${puedeOperar ? `<button class="btn-sm orange" data-salida="${r.id}"><i class="ti ti-truck-delivery"></i> Confirmar salida</button>` : ''}
-                ${isJefe ? `<button class="btn-sm green" data-cerrar-huerfano="${r.id}" data-codigo="${r.codigo}"><i class="ti ti-check"></i> Cerrar recorrido</button>` : ''}
-                ${isJefe ? `<button class="btn-sm" style="border-color:#3a3000;color:#d4a830" data-editar-rec="${r.id}" data-operario="${r.operario}" data-fecha="${r.fecha}" data-vehiculo="${r.vehiculo || ''}" data-km-sal="${r.km_salida || ''}" data-km-reg="${r.km_regreso || ''}" data-hora-sal="${r.hora_salida || ''}"><i class="ti ti-pencil"></i></button>` : ''}
+                ${puedeOperar ? `<button class="btn-sm green" data-cerrar-vencido="${r.id}" data-codigo="${r.codigo}" data-operario="${r.operario}" data-vehiculo="${r.vehiculo || ''}" data-km-sal="${r.km_salida || ''}" data-km-reg="${r.km_regreso || ''}" data-hora-sal="${r.hora_salida || ''}" data-hora-reg="${r.hora_regreso || ''}"><i class="ti ti-check"></i> Cerrar recorrido</button>` : ''}
+                ${canEdit ? `<button class="btn-sm" style="border-color:#3a3000;color:#d4a830" data-editar-vencido="${r.id}" data-codigo="${r.codigo}" data-operario="${r.operario}" data-fecha="${r.fecha}" data-vehiculo="${r.vehiculo || ''}" data-estado="${r.estado}" data-km-sal="${r.km_salida || ''}" data-km-reg="${r.km_regreso || ''}" data-hora-sal="${r.hora_salida || ''}" data-hora-reg="${r.hora_regreso || ''}"><i class="ti ti-pencil"></i> Editar</button>` : ''}
               </div>
             </div>
-            <div style="font-size:11px;color:#555;margin-top:8px;display:flex;align-items:center;gap:6px;">
-              <i class="ti ti-info-circle" style="font-size:11px;color:#e05555"></i>
-              Recorrido sin confirmar salida. Usá "Cerrar recorrido" si los pedidos ya se entregaron.
-            </div>
+            ${tot === 0 ? '<div style="color:#444;font-size:12px;padding:8px 0">Sin pedidos en este recorrido</div>' :
+            r.recorrido_pedidos.map(p => {
+              const cantFotos = (p.foto_remito || '').split(',').filter(Boolean).length
+              return `
+              <div class="pedido-card ${p.estado === 'entregado' ? 'entregado' : p.observaciones ? 'rechazado' : ''}">
+                <div class="pedido-card-header">
+                  <div class="pedido-orden ${p.tipo || 'pyb'}">${p.orden}</div>
+                  <div style="flex:1">
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px;flex-wrap:wrap">
+                      <div style="font-size:13px;font-weight:600;color:#fff">${p.cliente_nombre}</div>
+                      ${cantFotos > 0 ? `<button class="btn-sm" style="border-color:#1a3a1a;color:#52c452;padding:3px 8px;font-size:10px" data-fotos-pedido="${p.id}"><i class="ti ti-camera" style="font-size:11px"></i> ${cantFotos} foto${cantFotos > 1 ? 's' : ''}</button>` : ''}
+                    </div>
+                    <div style="font-size:11px;color:#555">
+                      ${p.codigo_interno ? `<span style="font-family:'DM Mono',monospace;color:#5aadee;font-size:10px">${p.codigo_interno}</span> · ` : ''}
+                      ${p.nota_pedido}${p.tipo === 'externo' ? ' · ' + (p.transporte_nombre || '') : ''}
+                    </div>
+                    ${p.observaciones ? `<div style="font-size:11px;color:#e05555;margin-top:3px"><i class="ti ti-alert-circle" style="font-size:10px"></i> ${p.observaciones}</div>` : ''}
+                  </div>
+                  <div>
+                    ${p.estado === 'entregado' ? `<span class="badge badge-ok" style="font-size:9px">✓ ${p.hora_entrega || ''}</span>`
+                      : p.observaciones ? `<span class="badge" style="background:#2a0a0a;color:#e05555;font-size:9px">✗ Rechazado</span>`
+                      : `<span class="badge badge-pendiente" style="font-size:9px">Pendiente</span>`}
+                  </div>
+                </div>
+              </div>`
+            }).join('')}
           </div>`
         }).join('')}
       </div>`
